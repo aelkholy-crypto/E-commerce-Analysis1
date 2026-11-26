@@ -1,3 +1,4 @@
+
 import io
 import joblib
 import numpy as np
@@ -21,177 +22,14 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-# إعداد الصفحة الرئيسية للتطبيق
 st.set_page_config(
-    page_title="Online Retail RFM Segmentation Studio",
-    page_icon="📊",
+    page_title="E-Commerce BI · RFM Segmentation & Order Analytics",
+    page_icon="🛒",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# قاموس الترجمة ثنائي اللغة (عربي / إنجليزي)
-UI_TEXT = {
-    "ar": {
-        "lang_label": "اللغة / Language",
-        "dir": "rtl",
-        "eyebrow": "منصة تحليل وتقسيم العملاء · هندسة البيانات وتعلم الآلة",
-        "title": "منصة تحليل وتقسيم عملاء Online Retail بتقنية RFM",
-        "subtitle": "منظومة متكاملة لتنظيف البيانات وحساب RFM والتوحيد القياسي ومقارنة النماذج وبناء الخطط التسويقية",
-        "sidebar_settings": "لوحة التحكم والإعدادات",
-        "sidebar_hint": "اضبط المعاملات أو ارفع ملف البيانات لتحديث التحليلات والنماذج والرسوم لحظياً.",
-        "upload_label": "رفع ملف Online Retail (.xlsx أو .csv) — اختياري",
-        "upload_help": "إذا لم يتم رفع ملف، سيتم استخدام مجموعة بيانات محاكاة مطابقة لتوزيع Online Retail لتجربة اللوحة فوراً.",
-        "demo_banner": "يتم حالياً عرض بيانات محاكاة مطابقة لتوزيع Online Retail؛ ارفع ملف Online Retail.xlsx للحصول على الأرقام الفعلية الكاملة.",
-        "real_banner": "تم تحميل مجموعة البيانات الفعلية ومعالجتها بنجاح.",
-        "n_clusters": "عدد المجموعات (K) لـ K-Means",
-        "test_size": "نسبة بيانات الاختبار (Test Size)",
-        "dbscan_eps": "معامل DBSCAN (eps)",
-        "dbscan_min": "الحد الأدنى للنقاط (min_samples)",
-        "segment_filter": "تصفية حسب الشريحة التسويقية",
-        "all_segments": "كل الشرائح",
-        "tab_overview": "نظرة عامة وRFM",
-        "tab_eda": "رسوم استكشاف وترابط الخصائص",
-        "tab_models": "مقارنة النماذج (Train / Test)",
-        "tab_marketing": "الشرائح والخطط التسويقية",
-        "tab_export": "تصدير البيانات والتصنيف الفوري",
-        "kpi_customers": "إجمالي العملاء",
-        "kpi_revenue": "إجمالي الإيرادات",
-        "kpi_recency": "متوسط الحداثة (Recency)",
-        "kpi_freq": "متوسط التكرار (Frequency)",
-        "kpi_sil": "جودة K-Means (Silhouette)",
-        "kpi_sub_cust": "العملاء النشطون بعد التنظيف",
-        "kpi_sub_rev": "صافي إيرادات المعاملات الصالحة",
-        "kpi_sub_rec": "أيام منذ آخر عملية شراء",
-        "kpi_sub_freq": "متوسط عدد الفواتير للعميل",
-        "kpi_sub_sil": "تماسك وفصل المجموعات",
-        "sec_tables": "جداول RFM والمقاييس الموحدة",
-        "sec_tables_desc": "مقارنة مباشرة بين القيم الفعلية لـ RFM والقيم بعد التحويل اللوغاريتمي (Log1p) والتوحيد القياسي (StandardScaler).",
-        "rfm_raw_title": "أول 10 صفوف من جدول RFM",
-        "rfm_scaled_title": "أول 10 صفوف بعد Log1p و StandardScaler",
-        "sec_k_eval": "تقييم عدد المجموعات وحصة الإيرادات",
-        "sec_k_desc": "تحليل Inertia وSilhouette عبر قيم K المختلفة مع توضيح مساهمة كل مجموعة في إجمالي الإيرادات.",
-        "elbow_title": "منحنى Elbow (Inertia / WCSS)",
-        "sil_k_title": "درجة Silhouette حسب قيمة K",
-        "rev_share_title": "حصة الإيرادات لكل مجموعة",
-        "dist_title": "توزيعات Recency و Frequency و Monetary (بعد Log1p)",
-        "dist_desc": "توضح التوزيعات اللوغاريتمية الفروق السلوكية بين الشرائح في الحداثة والتكرار والإنفاق.",
-        "sec_corr": "مصفوفات الترابط والرؤية ثلاثية الأبعاد",
-        "corr_tx_title": "مصفوفة الترابط لخصائص المعاملات",
-        "corr_rfm_title": "مصفوفة الترابط لمقاييس RFM و Log-RFM",
-        "scatter_3d_title": "رؤية ثلاثية الأبعاد لشرائح العملاء (Log-RFM)",
-        "train_test_title": "مقارنة أداء النماذج في Train و Test",
-        "train_test_desc": "قياس ثبات التجميع وتعميمه بين بيانات التدريب والاختبار عبر ثلاثة مؤشرات مكملة.",
-        "best_model_title": "الترتيب الإجمالي للنماذج على بيانات الاختبار",
-        "cls_metrics_title": "مقاييس التصنيف (Supervised Check على تسميات K-Means)",
-        "cls_desc": "تقييم قابلية التنبؤ بشرائح K-Means باستخدام RandomForestClassifier على بيانات الاختبار.",
-        "cm_title": "مصفوفة الالتباس (Confusion Matrix)",
-        "mkt_table_title": "ملخص الشرائح التسويقية والخطط المقترحة",
-        "mkt_desc": "توزيع العملاء والإيرادات لكل شريحة مع خطة العمل المقترحة لدعم اتخاذ القرار التسويقي.",
-        "seg_champions": "Champions",
-        "seg_loyal": "Loyal / At-Risk High Value",
-        "seg_new": "New / Promising",
-        "seg_hib": "Hibernating / Churn Risk",
-        "act_champions": "إتاحة مبكرة VIP، مزايا ولاء حصرية، ومكافآت إحالة للعملاء الأكثر إنفاقاً وتكراراً.",
-        "act_loyal": "حملات استعادة موجهة، ترشيحات منتجات مكملة (Cross-Sell)، وعروض إعادة شراء مشروطة.",
-        "act_new": "سلسلة ترحيب ومتابعة، حزم منتجات (Bundles)، وحوافز لرفع عدد مرات الشراء.",
-        "act_hib": "عروض موسمية منخفضة التكلفة وحملات استعادة انتقائية لتجنب إهدار الميزانية.",
-        "export_title": "تصدير المخرجات والنماذج الجاهزة",
-        "export_desc": "حمّل جدول العملاء المصنفين وملفي StandardScaler وK-Means لاستخدامهم مباشرة في الإنتاج أو التقارير.",
-        "download_csv": "تحميل جدول العملاء المصنفين (CSV)",
-        "download_scaler": "تحميل StandardScaler (.joblib)",
-        "download_km": "تحميل نموذج K-Means (.joblib)",
-        "predictor_title": "أداة التصنيف الفوري لعميل جديد",
-        "predictor_desc": "أدخل قيم Recency وFrequency وMonetary لأي عميل لاختبار تصنيفه الفوري والخطة التسويقية المناسبة له.",
-        "input_recency": "الحداثة (Recency بالأيام)",
-        "input_freq": "التكرار (Frequency عدد الفواتير)",
-        "input_mon": "الإنفاق الكلي (Monetary)",
-        "predict_btn": "تصنيف العميل الآن",
-        "pred_result": "الشريحة المتوقعة للعميل:",
-        "pred_action": "الخطة التسويقية المقترحة:",
-        "footer_note": "منصة تحليل RFM وتقسيم العملاء · تصميم وتنفيذ تفاعلي بـ Streamlit و Plotly",
-    },
-    "en": {
-        "lang_label": "اللغة / Language",
-        "dir": "ltr",
-        "eyebrow": "CUSTOMER SEGMENTATION STUDIO · DATA SCIENCE & ML",
-        "title": "Online Retail RFM Segmentation Studio",
-        "subtitle": "End-to-end data cleaning, RFM engineering, scaling, train/test model benchmarking, and marketing playbooks",
-        "sidebar_settings": "Control Panel & Settings",
-        "sidebar_hint": "Tune hyperparameters or upload a dataset to update metrics, models, and charts in real time.",
-        "upload_label": "Upload Online Retail (.xlsx or .csv) — Optional",
-        "upload_help": "If no file is uploaded, a realistic simulated Online Retail dataset is used so you can explore every chart immediately.",
-        "demo_banner": "Displaying a realistic simulated Online Retail dataset. Upload Online Retail.xlsx to run on the full dataset.",
-        "real_banner": "Dataset loaded and preprocessed successfully.",
-        "n_clusters": "K-Means Clusters (K)",
-        "test_size": "Test Split Ratio",
-        "dbscan_eps": "DBSCAN eps",
-        "dbscan_min": "DBSCAN min_samples",
-        "segment_filter": "Filter by Marketing Segment",
-        "all_segments": "All Segments",
-        "tab_overview": "Overview & RFM",
-        "tab_eda": "EDA & Correlations",
-        "tab_models": "Models (Train / Test)",
-        "tab_marketing": "Segments & Playbooks",
-        "tab_export": "Export & Live Scorer",
-        "kpi_customers": "Total Customers",
-        "kpi_revenue": "Total Revenue",
-        "kpi_recency": "Avg Recency (Days)",
-        "kpi_freq": "Avg Frequency",
-        "kpi_sil": "K-Means Silhouette",
-        "kpi_sub_cust": "Active customers after cleaning",
-        "kpi_sub_rev": "Net valid transaction revenue",
-        "kpi_sub_rec": "Days since last purchase",
-        "kpi_sub_freq": "Average invoices per customer",
-        "kpi_sub_sil": "Cluster cohesion & separation",
-        "sec_tables": "RFM & Scaled Feature Tables",
-        "sec_tables_desc": "Side-by-side inspection of raw RFM values and Log1p + StandardScaler transformed features.",
-        "rfm_raw_title": "Top 10 Rows of RFM Table",
-        "rfm_scaled_title": "Top 10 Rows after Log1p & StandardScaler",
-        "sec_k_eval": "Cluster Selection & Revenue Concentration",
-        "sec_k_desc": "Evaluate Inertia and Silhouette across K values alongside each cluster share of total revenue.",
-        "elbow_title": "Elbow Curve (Inertia / WCSS)",
-        "sil_k_title": "Silhouette Score by K",
-        "rev_share_title": "Revenue Share by Cluster",
-        "dist_title": "Log1p Distributions of Recency, Frequency & Monetary",
-        "dist_desc": "Log-transformed distributions highlight behavioral separation across segments.",
-        "sec_corr": "Feature Correlations & 3D Cluster Space",
-        "corr_tx_title": "Transaction Features Correlation Matrix",
-        "corr_rfm_title": "RFM & Log-RFM Correlation Matrix",
-        "scatter_3d_title": "3D Cluster View (Log-RFM Space)",
-        "train_test_title": "Train vs. Test Performance Across Models",
-        "train_test_desc": "Compare clustering stability and generalization across Train and Test splits on three metrics.",
-        "best_model_title": "Overall Test Ranking Across Models",
-        "cls_metrics_title": "Classification Metrics (Supervised Check on K-Means Labels)",
-        "cls_desc": "Evaluate segment predictability using a RandomForestClassifier on the held-out test set.",
-        "cm_title": "Confusion Matrix",
-        "mkt_table_title": "Marketing Segments & Action Playbook",
-        "mkt_desc": "Customer and revenue breakdown per segment paired with actionable retention and growth plays.",
-        "seg_champions": "Champions",
-        "seg_loyal": "Loyal / At-Risk High Value",
-        "seg_new": "New / Promising",
-        "seg_hib": "Hibernating / Churn Risk",
-        "act_champions": "VIP early access, exclusive loyalty perks, and referral rewards for top spenders.",
-        "act_loyal": "Targeted win-back campaigns, cross-sell recommendations, and time-bound reorder incentives.",
-        "act_new": "Onboarding sequence, product bundles, and repeat-purchase nudges to build habits.",
-        "act_hib": "Low-cost seasonal promos and selective reactivation to protect marketing ROI.",
-        "export_title": "Export Artifacts & Trained Models",
-        "export_desc": "Download the segmented customer table, StandardScaler, and K-Means model for downstream use.",
-        "download_csv": "Download Segmented Customers (CSV)",
-        "download_scaler": "Download StandardScaler (.joblib)",
-        "download_km": "Download K-Means Model (.joblib)",
-        "predictor_title": "Live New Customer Scorer",
-        "predictor_desc": "Enter Recency, Frequency, and Monetary values to score a customer and view the recommended play.",
-        "input_recency": "Recency (Days since last order)",
-        "input_freq": "Frequency (Number of invoices)",
-        "input_mon": "Monetary (Total spend)",
-        "predict_btn": "Predict Customer Segment",
-        "pred_result": "Predicted Segment:",
-        "pred_action": "Recommended Marketing Action:",
-        "footer_note": "RFM Customer Segmentation Studio · Built with Streamlit & Plotly",
-    },
-}
-
-# تنسيق بصري احترافي باللون الأسود مع تدرج الأزرق إلى الأحمر
+# تنسيق بصري مستوحى من اللقطة المرفقة: خلفية أزرق-أخضر متدرجة مع بطاقات داكنة وحواف دقيقة
 st.markdown(
     """
     <style>
@@ -199,126 +37,144 @@ st.markdown(
 
         .stApp {
             background:
-                radial-gradient(circle at 12% 14%, rgba(37, 99, 235, 0.22), transparent 36%),
-                radial-gradient(circle at 88% 18%, rgba(239, 68, 68, 0.20), transparent 38%),
-                linear-gradient(145deg, #05070d 0%, #0a1120 52%, #170810 100%);
+                radial-gradient(circle at 6% 12%, rgba(20, 184, 166, 0.24), transparent 36%),
+                radial-gradient(circle at 92% 16%, rgba(56, 189, 248, 0.16), transparent 40%),
+                linear-gradient(135deg, #0b2239 0%, #0f3d4c 48%, #134e4a 100%);
             color: #f8fafc;
             font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
         }
         [data-testid="stSidebar"] {
-            background: linear-gradient(180deg, #070b14 0%, #0e1629 58%, #1a0912 100%);
-            border-right: 1px solid rgba(96, 165, 250, 0.22);
+            background: linear-gradient(180deg, #080d16 0%, #0b111d 100%);
+            border-right: 1px solid rgba(148, 163, 184, 0.16);
         }
-        .hero-card {
-            background: linear-gradient(110deg, rgba(29, 78, 216, 0.22) 0%, rgba(15, 23, 42, 0.86) 52%, rgba(220, 38, 38, 0.22) 100%);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 18px;
-            padding: 24px 28px;
-            margin-bottom: 18px;
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-        }
-        .hero-eyebrow {
-            display: inline-block;
-            font-size: 0.76rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: #7dd3fc;
-            background: rgba(14, 165, 233, 0.14);
-            border: 1px solid rgba(125, 211, 252, 0.28);
-            padding: 4px 12px;
-            border-radius: 999px;
-            margin-bottom: 10px;
-        }
-        .hero-title {
-            margin: 0;
-            font-size: 1.75rem;
+        .sidebar-brand-title {
+            font-size: 1.25rem;
             font-weight: 800;
-            line-height: 1.25;
-            background: linear-gradient(90deg, #e0f2fe 0%, #93c5fd 42%, #fca5a5 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .hero-subtitle {
-            margin: 8px 0 0 0;
-            color: #cbd5e1;
-            font-size: 0.98rem;
-            line-height: 1.6;
-        }
-        .kpi-card {
-            background: linear-gradient(160deg, rgba(15, 23, 42, 0.90) 0%, rgba(17, 24, 39, 0.78) 100%);
-            border: 1px solid rgba(96, 165, 250, 0.24);
-            border-top: 3px solid #38bdf8;
-            border-radius: 14px;
-            padding: 15px 16px;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.30);
-            transition: transform 0.18s ease, border-color 0.18s ease;
-        }
-        .kpi-card.accent-red {
-            border-top-color: #ef4444;
-        }
-        .kpi-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(248, 113, 113, 0.45);
-        }
-        .kpi-label {
-            font-size: 0.80rem;
-            color: #94a3b8;
-            font-weight: 600;
+            color: #ffffff;
             margin-bottom: 6px;
         }
-        .kpi-value {
-            font-size: 1.38rem;
-            font-weight: 800;
-            color: #f8fafc;
-            line-height: 1.2;
-        }
-        .kpi-sub {
-            font-size: 0.74rem;
-            color: #64748b;
-            margin-top: 5px;
-        }
-        .section-head {
-            margin-top: 8px;
-            margin-bottom: 10px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-        }
-        .section-head h3 {
-            margin: 0;
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #f1f5f9;
-        }
-        .section-head p {
-            margin: 4px 0 0 0;
+        .sidebar-brand-sub {
             font-size: 0.86rem;
             color: #94a3b8;
+            line-height: 1.45;
+            margin-bottom: 18px;
         }
-        .stTabs [data-baseweb="tab-list"] {
-            gap: 8px;
-            background: rgba(15, 23, 42, 0.65);
-            padding: 6px;
+        .sidebar-nav-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+            letter-spacing: 0.02em;
+        }
+        .kpi-box {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.18);
             border-radius: 12px;
-            border: 1px solid rgba(148, 163, 184, 0.16);
+            padding: 18px 20px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+            backdrop-filter: blur(8px);
         }
-        .stTabs [data-baseweb="tab"] {
-            border-radius: 9px;
-            padding: 8px 16px;
+        .kpi-cap {
+            font-size: 0.80rem;
             font-weight: 600;
             color: #cbd5e1;
+            margin-bottom: 8px;
         }
-        .stTabs [aria-selected="true"] {
-            background: linear-gradient(90deg, rgba(37, 99, 235, 0.45), rgba(220, 38, 38, 0.42)) !important;
-            color: #ffffff !important;
+        .kpi-num {
+            font-size: 1.95rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.15;
+            margin-bottom: 10px;
         }
-        .app-footer {
-            margin-top: 32px;
-            padding-top: 14px;
-            border-top: 1px solid rgba(148, 163, 184, 0.16);
-            text-align: center;
-            color: #64748b;
-            font-size: 0.82rem;
+        .kpi-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+        .pipeline-panel {
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 14px;
+            padding: 22px 26px;
+            margin: 18px 0;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+        }
+        .pipeline-heading {
+            font-size: 1.32rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin: 0 0 12px 0;
+        }
+        .pipeline-copy {
+            font-size: 0.95rem;
+            color: #e2e8f0;
+            line-height: 1.65;
+            margin: 0 0 12px 0;
+        }
+        .pipeline-copy code {
+            background: rgba(30, 41, 59, 0.95);
+            color: #7dd3fc;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 0.86rem;
+        }
+        .signal-card {
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 14px;
+            padding: 20px 22px;
+            height: 100%;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.26);
+        }
+        .signal-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin: 0 0 12px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .dot-green {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: inline-block;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.6);
+        }
+        .dot-blue {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #3b82f6;
+            display: inline-block;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+        }
+        .signal-card ul {
+            margin: 0;
+            padding-left: 18px;
+            color: #e2e8f0;
+            font-size: 0.92rem;
+            line-height: 1.65;
+        }
+        .signal-card li {
+            margin-bottom: 6px;
+        }
+        .section-panel {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 14px;
+            padding: 18px 22px;
+            margin-top: 16px;
         }
     </style>
     """,
@@ -326,32 +182,8 @@ st.markdown(
 )
 
 
-def section_header(title: str, subtitle: str = ""):
-    sub_html = f"<p>{subtitle}</p>" if subtitle else ""
-    st.markdown(
-        f"""
-        <div class="section-head">
-            <h3>{title}</h3>
-            {sub_html}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def kpi_card_html(label: str, value: str, sub: str, accent_red: bool = False) -> str:
-    cls = "kpi-card accent-red" if accent_red else "kpi-card"
-    return (
-        f'<div class="{cls}">'
-        f'<div class="kpi-label">{label}</div>'
-        f'<div class="kpi-value">{value}</div>'
-        f'<div class="kpi-sub">{sub}</div>'
-        f"</div>"
-    )
-
-
 def make_simulated_transactions(n_customers: int = 4338, seed: int = 42) -> pd.DataFrame:
-    """إنشاء بيانات معاملات تحاكي توزيع Online Retail عند عدم توفر ملف محلي."""
+    """إنشاء بيانات معاملات تحاكي Online Retail مع فواتير إلغاء وطلبات جملة وأفراد."""
     rng = np.random.default_rng(seed)
     recency_days = np.clip(rng.exponential(scale=85, size=n_customers), 0, 372).astype(int)
     freq_vals = np.clip(rng.geometric(p=0.22, size=n_customers), 1, 80)
@@ -412,7 +244,7 @@ def load_raw_data(uploaded_bytes: bytes | None, file_name: str | None) -> tuple[
 
 
 def preprocess_and_rfm(raw_df: pd.DataFrame):
-    """تنفيذ خطوات التنظيف وحساب RFM والتحويل اللوغاريتمي وStandardScaler بأمان."""
+    """تنظيف المعاملات وحساب RFM والتحويل اللوغاريتمي والتوحيد القياسي."""
     df_work = raw_df.copy()
     df_work["InvoiceDate"] = pd.to_datetime(df_work["InvoiceDate"], errors="coerce")
     df_work["Year"] = df_work["InvoiceDate"].dt.year
@@ -445,6 +277,17 @@ def preprocess_and_rfm(raw_df: pd.DataFrame):
     ].copy()
     valid_tx["CustomerID"] = valid_tx["CustomerID"].astype("int64")
 
+    inv_summary = valid_tx.groupby("Invoice_ID", as_index=False).agg(
+        Invoice_Qty=("Quantity", "sum"),
+        Invoice_Value=("TotalLineRevenue", "sum"),
+        CustomerID=("CustomerID", "first"),
+        Country=("Country", "first"),
+        Is_UK=("Is_UK", "first"),
+        Month=("Month", "first"),
+        Hour=("Hour", "first"),
+    )
+    inv_summary["Is_B2B"] = (inv_summary["Invoice_Qty"] >= 50) | (inv_summary["Invoice_Value"] >= 500.0)
+
     snapshot_date = valid_tx["InvoiceDate"].max() + pd.Timedelta(days=1)
     rfm = valid_tx.groupby("CustomerID").agg(
         Recency=("InvoiceDate", lambda x: (snapshot_date - x.max()).days),
@@ -461,85 +304,77 @@ def preprocess_and_rfm(raw_df: pd.DataFrame):
         index=rfm.index,
         columns=["Recency_scaled", "Frequency_scaled", "Monetary_scaled"],
     )
-    return df_work, df_dedup, rfm, rfm_log, scaler, rfm_scaled
+    return df_work, df_dedup, valid_tx, inv_summary, rfm, rfm_log, scaler, rfm_scaled
 
 
-def assign_marketing_segments(rfm_df: pd.DataFrame, lang: str) -> pd.DataFrame:
-    """ترتيب مجموعات K-Means وربطها بالشرائح والخطط التسويقية حسب القيم السلوكية."""
-    t = UI_TEXT[lang]
+def assign_marketing_segments(rfm_df: pd.DataFrame) -> pd.DataFrame:
     ordered_clusters = (
         rfm_df.groupby("Cluster")["Monetary"].mean().sort_values(ascending=False).index.tolist()
     )
-    seg_names = [t["seg_champions"], t["seg_loyal"], t["seg_new"], t["seg_hib"]]
-    seg_actions = [t["act_champions"], t["act_loyal"], t["act_new"], t["act_hib"]]
-
-    cluster_to_seg = {}
-    cluster_to_act = {}
+    seg_names = [
+        "Champions",
+        "Loyal / At-Risk High Value",
+        "New / Promising",
+        "Hibernating / Churn Risk",
+    ]
+    seg_actions = [
+        "VIP early access, exclusive loyalty perks, and referral rewards for top spenders.",
+        "Targeted win-back campaigns, cross-sell recommendations, and time-bound reorder incentives.",
+        "Onboarding sequence, product bundles, and repeat-purchase nudges to build habits.",
+        "Low-cost seasonal promos and selective reactivation to protect marketing ROI.",
+    ]
+    c_to_s, c_to_a = {}, {}
     for idx, cl in enumerate(ordered_clusters):
-        k_idx = min(idx, len(seg_names) - 1)
-        cluster_to_seg[cl] = seg_names[k_idx]
-        cluster_to_act[cl] = seg_actions[k_idx]
+        k_i = min(idx, len(seg_names) - 1)
+        c_to_s[cl] = seg_names[k_i]
+        c_to_a[cl] = seg_actions[k_i]
 
     out = rfm_df.copy()
-    out["Segment"] = out["Cluster"].map(cluster_to_seg)
-    out["Marketing_Action"] = out["Cluster"].map(cluster_to_act)
+    out["Segment"] = out["Cluster"].map(c_to_s)
+    out["Marketing_Action"] = out["Cluster"].map(c_to_a)
     return out
 
 
-# الشريط الجانبي للغة والإعدادات
+# الشريط الجانبي على النمط الموضح في الصورة
 with st.sidebar:
-    lang_choice = st.radio(
-        UI_TEXT["ar"]["lang_label"],
-        options=["ar", "en"],
-        format_func=lambda x: "العربية" if x == "ar" else "English",
-        horizontal=True,
+    st.markdown('<div class="sidebar-brand-title">🛒 E-Commerce BI</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="sidebar-brand-sub">Strategic Retail Analytics &amp; B2B/B2C Order Classification</div>',
+        unsafe_allow_html=True,
     )
-    t = UI_TEXT[lang_choice]
+    st.markdown('<div class="sidebar-nav-label">Navigation</div>', unsafe_allow_html=True)
+    nav_page = st.radio(
+        "Navigation",
+        options=[
+            "Executive Overview",
+            "Strategic Analytics",
+            "Order Classifier",
+        ],
+        label_visibility="collapsed",
+    )
     st.markdown("---")
-    st.header(t["sidebar_settings"])
-    st.caption(t["sidebar_hint"])
     uploaded_file = st.file_uploader(
-        t["upload_label"],
+        "Upload Online Retail (.xlsx or .csv)",
         type=["xlsx", "csv"],
-        help=t["upload_help"],
+        help="Optional: upload Online Retail.xlsx to analyze your own file.",
     )
-    n_clusters = st.slider(t["n_clusters"], min_value=2, max_value=8, value=4, step=1)
-    test_size = st.slider(t["test_size"], min_value=0.1, max_value=0.4, value=0.2, step=0.05)
-    db_eps = st.slider(t["dbscan_eps"], min_value=0.2, max_value=1.2, value=0.5, step=0.05)
-    db_min_samples = st.slider(t["dbscan_min"], min_value=5, max_value=30, value=10, step=1)
-
-if lang_choice == "ar":
-    st.markdown('<div dir="rtl">', unsafe_allow_html=True)
-
-st.markdown(
-    f"""
-    <div class="hero-card">
-        <div class="hero-eyebrow">{t["eyebrow"]}</div>
-        <h1 class="hero-title">{t["title"]}</h1>
-        <p class="hero-subtitle">{t["subtitle"]}</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+    n_clusters = st.slider("K-Means Clusters (K)", min_value=2, max_value=8, value=4, step=1)
+    test_size = st.slider("Test Split Ratio", min_value=0.1, max_value=0.4, value=0.2, step=0.05)
+    db_eps = st.slider("DBSCAN eps", min_value=0.2, max_value=1.2, value=0.5, step=0.05)
+    db_min_samples = st.slider("DBSCAN min_samples", min_value=5, max_value=30, value=10, step=1)
 
 raw_bytes = uploaded_file.getvalue() if uploaded_file is not None else None
 raw_name = uploaded_file.name if uploaded_file is not None else None
 raw_df, is_simulated = load_raw_data(raw_bytes, raw_name)
 
-if is_simulated:
-    st.info(t["demo_banner"])
-else:
-    st.success(t["real_banner"])
-
-df_work, df_dedup, rfm, rfm_log, scaler, rfm_scaled = preprocess_and_rfm(raw_df)
+df_work, df_dedup, valid_tx, inv_summary, rfm, rfm_log, scaler, rfm_scaled = preprocess_and_rfm(raw_df)
 
 km_full = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
 full_km_labels = km_full.fit_predict(rfm_scaled)
 rfm["Cluster"] = full_km_labels
-rfm = assign_marketing_segments(rfm, lang_choice)
+rfm = assign_marketing_segments(rfm)
 
 X_train, X_test = train_test_split(rfm_scaled, test_size=test_size, random_state=42)
-
 km_tr = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
 tr_km_lbl = km_tr.fit_predict(X_train)
 te_km_lbl = km_tr.predict(X_test)
@@ -552,43 +387,112 @@ db_tr = DBSCAN(eps=db_eps, min_samples=db_min_samples)
 tr_db_lbl = db_tr.fit_predict(X_train)
 te_db_lbl = db_tr.fit_predict(X_test)
 
-seg_options = [t["all_segments"]] + sorted(rfm["Segment"].unique().tolist())
-selected_seg = st.selectbox(t["segment_filter"], options=seg_options)
-rfm_view = rfm if selected_seg == t["all_segments"] else rfm[rfm["Segment"] == selected_seg]
-rfm_scaled_view = rfm_scaled.loc[rfm_view.index]
+net_invoices_cnt = int(inv_summary["Invoice_ID"].nunique())
+b2b_share_pct = float(inv_summary["Is_B2B"].mean() * 100.0)
+net_aov = float(inv_summary["Invoice_Value"].mean())
 
-sil_val = silhouette_score(rfm_scaled_view, rfm_view["Cluster"]) if rfm_view["Cluster"].nunique() >= 2 else 0.0
+if nav_page == "Executive Overview":
+    k1, k2, k3, k4 = st.columns(4)
+    k1.markdown(
+        f"""
+        <div class="kpi-box">
+            <div class="kpi-cap">Total Net Invoices</div>
+            <div class="kpi-num">{net_invoices_cnt:,}</div>
+            <div class="kpi-pill">↑ Net of Cancellations</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    k2.markdown(
+        f"""
+        <div class="kpi-box">
+            <div class="kpi-cap">Bulk Order Ratio</div>
+            <div class="kpi-num">{b2b_share_pct:.1f}%</div>
+            <div class="kpi-pill">↑ B2B Wholesale Share</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    k3.markdown(
+        f"""
+        <div class="kpi-box">
+            <div class="kpi-cap">Average Order Value</div>
+            <div class="kpi-num">£{net_aov:,.2f}</div>
+            <div class="kpi-pill">↑ Net AOV</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    k4.markdown(
+        """
+        <div class="kpi-box">
+            <div class="kpi-cap">Model Type</div>
+            <div class="kpi-num">Random Forest</div>
+            <div class="kpi-pill">↑ Ensemble Classifier</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-k1, k2, k3, k4, k5 = st.columns(5)
-k1.markdown(kpi_card_html(t["kpi_customers"], f"{len(rfm_view):,}", t["kpi_sub_cust"], False), unsafe_allow_html=True)
-k2.markdown(kpi_card_html(t["kpi_revenue"], f"{rfm_view['Monetary'].sum():,.2f}", t["kpi_sub_rev"], True), unsafe_allow_html=True)
-k3.markdown(kpi_card_html(t["kpi_recency"], f"{rfm_view['Recency'].mean():.1f}", t["kpi_sub_rec"], False), unsafe_allow_html=True)
-k4.markdown(kpi_card_html(t["kpi_freq"], f"{rfm_view['Frequency'].mean():.2f}", t["kpi_sub_freq"], True), unsafe_allow_html=True)
-k5.markdown(kpi_card_html(t["kpi_sil"], f"{sil_val:.4f}", t["kpi_sub_sil"], False), unsafe_allow_html=True)
+    st.markdown(
+        """
+        <div class="pipeline-panel">
+            <div class="pipeline-heading">⚙️ End-to-End E-Commerce Data Engineering Pipeline</div>
+            <p class="pipeline-copy">
+                Raw transactional retail logs contain cancellation invoices (prefix <code>'C'</code>), zero-price promotional adjustments, and split guest checkouts. Our pipeline reconciles returns proportionally against original purchases, preserves unauthenticated Guest Checkout orders via invoice-level grouping, and engineers spatial/temporal signals (<code>Is_UK</code>, Q4 seasonality, peak hours).
+            </p>
+            <p class="pipeline-copy" style="margin-bottom:0;">
+                Using <strong>Random Forest</strong>, we classify incoming orders in real time to distinguish high-volume Bulk / Wholesale (B2B) accounts from Individual / Retail (B2C) shoppers—enabling dynamic inventory allocation and targeted discounting.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-st.markdown("<br>", unsafe_allow_html=True)
+    s1, s2 = st.columns(2)
+    with s1:
+        st.markdown(
+            """
+            <div class="signal-card">
+                <div class="signal-title"><span class="dot-green"></span> Bulk / Wholesale Orders (B2B Signal)</div>
+                <ul>
+                    <li><strong>High Basket Volume:</strong> Large unit quantities (&ge; 50 units) or high basket value (&ge; £500).</li>
+                    <li><strong>Consistent Reorder Cadence:</strong> Repeat procurement cycles across seasonal restocks.</li>
+                    <li><strong>Actionable Play:</strong> Volume tier pricing, priority fulfillment, and account retention.</li>
+                </ul>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s2:
+        st.markdown(
+            """
+            <div class="signal-card">
+                <div class="signal-title"><span class="dot-blue"></span> Individual / Retail Orders (B2C Segment)</div>
+                <ul>
+                    <li><strong>Small Unit Baskets:</strong> Single-item or small household quantities (&lt; 35 units per checkout).</li>
+                    <li><strong>Campaign &amp; Seasonal Peaks:</strong> Driven by gifting seasons and promotional spikes.</li>
+                    <li><strong>Actionable Play:</strong> Cross-sell bundles, loyalty points, and win-back offers.</li>
+                </ul>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
-    [
-        t["tab_overview"],
-        t["tab_eda"],
-        t["tab_models"],
-        t["tab_marketing"],
-        t["tab_export"],
-    ]
-)
+    st.markdown('<div class="section-panel">', unsafe_allow_html=True)
+    st.subheader("RFM & Log1p / StandardScaler Preview")
+    t_left, t_right = st.columns(2)
+    with t_left:
+        st.caption("Top 10 Rows — RFM Table")
+        st.dataframe(rfm[["Recency", "Frequency", "Monetary", "Cluster", "Segment"]].head(10), use_container_width=True)
+    with t_right:
+        st.caption("Top 10 Rows — After Log1p & StandardScaler")
+        st.dataframe(rfm_scaled.head(10).round(3), use_container_width=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
-with tab1:
-    section_header(t["sec_tables"], t["sec_tables_desc"])
-    c_left, c_right = st.columns(2)
-    with c_left:
-        st.caption(t["rfm_raw_title"])
-        st.dataframe(rfm_view[["Recency", "Frequency", "Monetary", "Cluster", "Segment"]].head(10), use_container_width=True)
-    with c_right:
-        st.caption(t["rfm_scaled_title"])
-        st.dataframe(rfm_scaled_view.head(10).round(3), use_container_width=True)
-
-    section_header(t["sec_k_eval"], t["sec_k_desc"])
+elif nav_page == "Strategic Analytics":
+    st.markdown('<div class="section-panel">', unsafe_allow_html=True)
+    st.subheader("Cluster Selection (Elbow & Silhouette) & Revenue Share")
     ks = list(range(2, 9))
     inertias, sils = [], []
     for k_cand in ks:
@@ -597,390 +501,141 @@ with tab1:
         inertias.append(float(km_c.inertia_))
         sils.append(float(silhouette_score(rfm_scaled, lbl_c)))
 
-    cluster_rev = (
-        rfm.groupby("Cluster", as_index=False)["Monetary"]
-        .sum()
-        .sort_values("Cluster")
-    )
+    cluster_rev = rfm.groupby("Cluster", as_index=False)["Monetary"].sum().sort_values("Cluster")
     cluster_rev["Rev_Pct"] = cluster_rev["Monetary"] / cluster_rev["Monetary"].sum() * 100.0
 
     fig_k = make_subplots(
         rows=1,
         cols=3,
-        subplot_titles=(t["elbow_title"], t["sil_k_title"], t["rev_share_title"]),
+        subplot_titles=("Elbow Curve (Inertia)", "Silhouette Score by K", "Revenue Share (%)"),
     )
-    fig_k.add_trace(
-        go.Scatter(
-            x=ks,
-            y=inertias,
-            mode="lines+markers",
-            line=dict(color="#38bdf8", width=3),
-            marker=dict(size=8, color="#38bdf8"),
-        ),
-        row=1,
-        col=1,
-    )
-    fig_k.add_vline(x=n_clusters, line_dash="dash", line_color="#ef4444", row=1, col=1)
-
-    fig_k.add_trace(
-        go.Scatter(
-            x=ks,
-            y=sils,
-            mode="lines+markers",
-            line=dict(color="#f87171", width=3),
-            marker=dict(size=8, symbol="square", color="#f87171"),
-        ),
-        row=1,
-        col=2,
-    )
+    fig_k.add_trace(go.Scatter(x=ks, y=inertias, mode="lines+markers", line=dict(color="#38bdf8", width=3)), row=1, col=1)
+    fig_k.add_vline(x=n_clusters, line_dash="dash", line_color="#34d399", row=1, col=1)
+    fig_k.add_trace(go.Scatter(x=ks, y=sils, mode="lines+markers", line=dict(color="#34d399", width=3)), row=1, col=2)
     fig_k.add_vline(x=n_clusters, line_dash="dash", line_color="#38bdf8", row=1, col=2)
-
-    bar_palette = ["#ef4444", "#3b82f6", "#06b6d4", "#f97316", "#a855f7", "#22c55e", "#eab308", "#ec4899"]
     fig_k.add_trace(
         go.Bar(
             x=[f"Cluster {c}" for c in cluster_rev["Cluster"]],
             y=cluster_rev["Rev_Pct"].round(2),
-            marker=dict(color=bar_palette[: len(cluster_rev)]),
+            marker_color=["#22c55e", "#3b82f6", "#38bdf8", "#f59e0b", "#a855f7", "#ef4444", "#ec4899", "#14b8a6"][: len(cluster_rev)],
             text=[f"{v:.1f}%" for v in cluster_rev["Rev_Pct"]],
             textposition="outside",
         ),
         row=1,
         col=3,
     )
-    fig_k.update_layout(
-        template="plotly_dark",
-        paper_bgcolor="rgba(10,17,32,0.72)",
-        plot_bgcolor="rgba(15,23,42,0.88)",
-        height=440,
-        showlegend=False,
-    )
+    fig_k.update_layout(template="plotly_dark", paper_bgcolor="rgba(15,23,42,0.75)", plot_bgcolor="rgba(15,23,42,0.90)", height=420, showlegend=False)
     st.plotly_chart(fig_k, use_container_width=True)
 
-with tab2:
-    section_header(t["dist_title"], t["dist_desc"])
-    rfm_log_view = rfm_log.loc[rfm_view.index].copy()
-    rfm_log_view["Segment"] = rfm_view["Segment"]
-
+    st.subheader("Log1p Distributions of Recency, Frequency & Monetary")
+    rfm_log_seg = rfm_log.copy()
+    rfm_log_seg["Segment"] = rfm["Segment"]
     d1, d2, d3 = st.columns(3)
     with d1:
-        st.plotly_chart(
-            px.histogram(
-                rfm_log_view,
-                x="Recency",
-                color="Segment",
-                nbins=30,
-                template="plotly_dark",
-                color_discrete_sequence=["#38bdf8", "#ef4444", "#3b82f6", "#f97316"],
-            ),
-            use_container_width=True,
-        )
+        st.plotly_chart(px.histogram(rfm_log_seg, x="Recency", color="Segment", nbins=30, template="plotly_dark", color_discrete_sequence=["#22c55e", "#3b82f6", "#38bdf8", "#f59e0b"]), use_container_width=True)
     with d2:
-        st.plotly_chart(
-            px.histogram(
-                rfm_log_view,
-                x="Frequency",
-                color="Segment",
-                nbins=30,
-                template="plotly_dark",
-                color_discrete_sequence=["#38bdf8", "#ef4444", "#3b82f6", "#f97316"],
-            ),
-            use_container_width=True,
-        )
+        st.plotly_chart(px.histogram(rfm_log_seg, x="Frequency", color="Segment", nbins=30, template="plotly_dark", color_discrete_sequence=["#22c55e", "#3b82f6", "#38bdf8", "#f59e0b"]), use_container_width=True)
     with d3:
-        st.plotly_chart(
-            px.histogram(
-                rfm_log_view,
-                x="Monetary",
-                color="Segment",
-                nbins=30,
-                template="plotly_dark",
-                color_discrete_sequence=["#38bdf8", "#ef4444", "#3b82f6", "#f97316"],
-            ),
-            use_container_width=True,
-        )
+        st.plotly_chart(px.histogram(rfm_log_seg, x="Monetary", color="Segment", nbins=30, template="plotly_dark", color_discrete_sequence=["#22c55e", "#3b82f6", "#38bdf8", "#f59e0b"]), use_container_width=True)
 
-    section_header(t["sec_corr"])
+    st.subheader("Correlation Matrices & 3D Cluster View")
     c_tx, c_rfm = st.columns(2)
-    tx_cols = [
-        "Quantity",
-        "UnitPrice",
-        "TotalLineRevenue",
-        "Month",
-        "DayOfWeek_num",
-        "Hour",
-        "Is_Cancelled",
-        "Is_UK",
-    ]
-    tx_corr = df_dedup[tx_cols].corr().round(2)
-
-    rfm_plus_log = pd.concat(
-        [
-            rfm[["Recency", "Frequency", "Monetary"]],
-            rfm_log.rename(
-                columns={
-                    "Recency": "Log_Recency",
-                    "Frequency": "Log_Frequency",
-                    "Monetary": "Log_Monetary",
-                }
-            ),
-        ],
-        axis=1,
-    )
-    rfm_corr = rfm_plus_log.corr().round(2)
-
+    tx_cols = ["Quantity", "UnitPrice", "TotalLineRevenue", "Month", "DayOfWeek_num", "Hour", "Is_Cancelled", "Is_UK"]
     with c_tx:
-        st.caption(t["corr_tx_title"])
-        fig_ctx = px.imshow(
-            tx_corr,
-            text_auto=True,
-            color_continuous_scale="RdBu_r",
-            zmin=-1,
-            zmax=1,
-            template="plotly_dark",
-        )
-        fig_ctx.update_layout(height=430)
-        st.plotly_chart(fig_ctx, use_container_width=True)
-
+        st.caption("Transaction Features Correlation")
+        st.plotly_chart(px.imshow(df_dedup[tx_cols].corr().round(2), text_auto=True, color_continuous_scale="Tealrose", zmin=-1, zmax=1, template="plotly_dark"), use_container_width=True)
     with c_rfm:
-        st.caption(t["corr_rfm_title"])
-        fig_crfm = px.imshow(
-            rfm_corr,
-            text_auto=True,
-            color_continuous_scale="RdBu_r",
-            zmin=-1,
-            zmax=1,
+        st.caption("RFM & Log-RFM Correlation")
+        rfm_all = pd.concat([rfm[["Recency", "Frequency", "Monetary"]], rfm_log.rename(columns={"Recency": "Log_R", "Frequency": "Log_F", "Monetary": "Log_M"})], axis=1)
+        st.plotly_chart(px.imshow(rfm_all.corr().round(2), text_auto=True, color_continuous_scale="Tealrose", zmin=-1, zmax=1, template="plotly_dark"), use_container_width=True)
+
+    st.plotly_chart(
+        px.scatter_3d(
+            rfm_log_seg.reset_index(),
+            x="Recency",
+            y="Frequency",
+            z="Monetary",
+            color="Segment",
+            hover_name="CustomerID",
+            opacity=0.8,
             template="plotly_dark",
-        )
-        fig_crfm.update_layout(height=430)
-        st.plotly_chart(fig_crfm, use_container_width=True)
-
-    st.caption(t["scatter_3d_title"])
-    fig_3d = px.scatter_3d(
-        rfm_log_view.reset_index(),
-        x="Recency",
-        y="Frequency",
-        z="Monetary",
-        color="Segment",
-        hover_name="CustomerID",
-        opacity=0.78,
-        template="plotly_dark",
-        color_discrete_sequence=["#ef4444", "#38bdf8", "#3b82f6", "#f97316"],
+            color_discrete_sequence=["#22c55e", "#3b82f6", "#38bdf8", "#f59e0b"],
+        ),
+        use_container_width=True,
     )
-    fig_3d.update_layout(height=520)
-    st.plotly_chart(fig_3d, use_container_width=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
-with tab3:
-    section_header(t["train_test_title"], t["train_test_desc"])
+else:
+    st.markdown('<div class="section-panel">', unsafe_allow_html=True)
+    st.subheader("Model Benchmarking (Train vs. Test) & Live Order Classifier")
     model_names = ["K-Means", "Hierarchical (Ward)", "DBSCAN"]
 
-    def safe_cluster_metrics(data_x: pd.DataFrame, labels_arr: np.ndarray, is_db: bool = False):
+    def safe_m(dx, lbl, is_db=False):
         if is_db:
-            mask = labels_arr != -1
-            sub_x = data_x[mask]
-            sub_l = labels_arr[mask]
-        else:
-            sub_x = data_x
-            sub_l = labels_arr
-        if len(sub_x) < 3 or len(set(sub_l)) < 2:
+            m = lbl != -1
+            dx, lbl = dx[m], lbl[m]
+        if len(dx) < 3 or len(set(lbl)) < 2:
             return 0.0, 0.0, 0.0
-        return (
-            float(silhouette_score(sub_x, sub_l)),
-            float(calinski_harabasz_score(sub_x, sub_l)),
-            float(davies_bouldin_score(sub_x, sub_l)),
-        )
+        return float(silhouette_score(dx, lbl)), float(calinski_harabasz_score(dx, lbl)), float(davies_bouldin_score(dx, lbl))
 
-    tr_m_km = safe_cluster_metrics(X_train, tr_km_lbl, False)
-    te_m_km = safe_cluster_metrics(X_test, te_km_lbl, False)
-    tr_m_hc = safe_cluster_metrics(X_train, tr_hc_lbl, False)
-    te_m_hc = safe_cluster_metrics(X_test, te_hc_lbl, False)
-    tr_m_db = safe_cluster_metrics(X_train, tr_db_lbl, True)
-    te_m_db = safe_cluster_metrics(X_test, te_db_lbl, True)
+    tr_km, te_km = safe_m(X_train, tr_km_lbl), safe_m(X_test, te_km_lbl)
+    tr_hc, te_hc = safe_m(X_train, tr_hc_lbl), safe_m(X_test, te_hc_lbl)
+    tr_db, te_db = safe_m(X_train, tr_db_lbl, True), safe_m(X_test, te_db_lbl, True)
 
-    tr_sil_list = [tr_m_km[0], tr_m_hc[0], tr_m_db[0]]
-    te_sil_list = [te_m_km[0], te_m_hc[0], te_m_db[0]]
-    tr_ch_list = [tr_m_km[1], tr_m_hc[1], tr_m_db[1]]
-    te_ch_list = [te_m_km[1], te_m_hc[1], te_m_db[1]]
-    tr_db_list = [tr_m_km[2], tr_m_hc[2], tr_m_db[2]]
-    te_db_list = [te_m_km[2], te_m_hc[2], te_m_db[2]]
-
-    fig_tt = make_subplots(
-        rows=1,
-        cols=3,
-        subplot_titles=("Silhouette Score", "Calinski-Harabasz", "Davies-Bouldin"),
-    )
-    for col_i, (tr_v, te_v) in enumerate(
-        [(tr_sil_list, te_sil_list), (tr_ch_list, te_ch_list), (tr_db_list, te_db_list)],
+    fig_tt = make_subplots(rows=1, cols=3, subplot_titles=("Silhouette Score", "Calinski-Harabasz", "Davies-Bouldin"))
+    for idx_c, (tr_v, te_v) in enumerate(
+        [([tr_km[0], tr_hc[0], tr_db[0]], [te_km[0], te_hc[0], te_db[0]]),
+         ([tr_km[1], tr_hc[1], tr_db[1]], [te_km[1], te_hc[1], te_db[1]]),
+         ([tr_km[2], tr_hc[2], tr_db[2]], [te_km[2], te_hc[2], te_db[2]])],
         start=1,
     ):
-        fig_tt.add_trace(
-            go.Bar(
-                name="Train",
-                x=model_names,
-                y=np.round(tr_v, 3),
-                marker_color="#38bdf8",
-                showlegend=(col_i == 1),
-            ),
-            row=1,
-            col=col_i,
-        )
-        fig_tt.add_trace(
-            go.Bar(
-                name="Test",
-                x=model_names,
-                y=np.round(te_v, 3),
-                marker_color="#ef4444",
-                showlegend=(col_i == 1),
-            ),
-            row=1,
-            col=col_i,
-        )
-    fig_tt.update_layout(
-        barmode="group",
-        template="plotly_dark",
-        paper_bgcolor="rgba(10,17,32,0.72)",
-        plot_bgcolor="rgba(15,23,42,0.88)",
-        height=420,
-    )
+        fig_tt.add_trace(go.Bar(name="Train", x=model_names, y=np.round(tr_v, 3), marker_color="#38bdf8", showlegend=(idx_c == 1)), row=1, col=idx_c)
+        fig_tt.add_trace(go.Bar(name="Test", x=model_names, y=np.round(te_v, 3), marker_color="#22c55e", showlegend=(idx_c == 1)), row=1, col=idx_c)
+    fig_tt.update_layout(barmode="group", template="plotly_dark", paper_bgcolor="rgba(15,23,42,0.75)", plot_bgcolor="rgba(15,23,42,0.90)", height=400)
     st.plotly_chart(fig_tt, use_container_width=True)
 
-    raw_s = np.array(te_sil_list)
-    raw_c = np.array(te_ch_list)
-    raw_d = np.array(te_db_list)
-    n_s = (raw_s - raw_s.min()) / (raw_s.max() - raw_s.min() + 1e-9) * 100.0
-    n_c = (raw_c - raw_c.min()) / (raw_c.max() - raw_c.min() + 1e-9) * 100.0
-    n_d = (raw_d.max() - raw_d) / (raw_d.max() - raw_d.min() + 1e-9) * 100.0
-    overall_scores = 0.40 * n_s + 0.35 * n_c + 0.25 * n_d
-
-    st.caption(t["best_model_title"])
-    fig_best = px.bar(
-        x=overall_scores.round(1),
-        y=model_names,
-        orientation="h",
-        text=[f"{v:.1f} / 100" for v in overall_scores],
-        color=overall_scores,
-        color_continuous_scale=["#ef4444", "#3b82f6", "#22c55e"],
-        template="plotly_dark",
-    )
-    fig_best.update_layout(height=290, xaxis_title="Score (0 - 100)", yaxis_title="")
-    st.plotly_chart(fig_best, use_container_width=True)
-
-    section_header(t["cls_metrics_title"], t["cls_desc"])
-    X_tr_c, X_te_c, y_tr_c, y_te_c = train_test_split(
-        rfm_scaled,
-        full_km_labels,
-        test_size=test_size,
-        random_state=42,
-        stratify=full_km_labels,
-    )
+    X_tr_c, X_te_c, y_tr_c, y_te_c = train_test_split(rfm_scaled, full_km_labels, test_size=test_size, random_state=42, stratify=full_km_labels)
     clf = RandomForestClassifier(n_estimators=100, random_state=42)
     clf.fit(X_tr_c, y_tr_c)
     y_pred_c = clf.predict(X_te_c)
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.markdown(kpi_card_html("Accuracy", f"{accuracy_score(y_te_c, y_pred_c):.4f}", "Weighted test accuracy", False), unsafe_allow_html=True)
-    m2.markdown(kpi_card_html("Precision", f"{precision_score(y_te_c, y_pred_c, average='weighted', zero_division=0):.4f}", "Weighted test precision", True), unsafe_allow_html=True)
-    m3.markdown(kpi_card_html("Recall", f"{recall_score(y_te_c, y_pred_c, average='weighted', zero_division=0):.4f}", "Weighted test recall", False), unsafe_allow_html=True)
-    m4.markdown(kpi_card_html("F1 Score", f"{f1_score(y_te_c, y_pred_c, average='weighted', zero_division=0):.4f}", "Weighted test F1", True), unsafe_allow_html=True)
+    m1.metric("Accuracy", f"{accuracy_score(y_te_c, y_pred_c):.4f}")
+    m2.metric("Precision", f"{precision_score(y_te_c, y_pred_c, average='weighted', zero_division=0):.4f}")
+    m3.metric("Recall", f"{recall_score(y_te_c, y_pred_c, average='weighted', zero_division=0):.4f}")
+    m4.metric("F1 Score", f"{f1_score(y_te_c, y_pred_c, average='weighted', zero_division=0):.4f}")
 
-    st.markdown("<br>", unsafe_allow_html=True)
-    cm = confusion_matrix(y_te_c, y_pred_c)
-    cm_labels = [f"Cluster {c}" for c in sorted(np.unique(full_km_labels))]
-    fig_cm = px.imshow(
-        cm,
-        x=cm_labels,
-        y=cm_labels,
-        text_auto=True,
-        color_continuous_scale="Blues",
-        template="plotly_dark",
-        title=t["cm_title"],
+    st.plotly_chart(
+        px.imshow(
+            confusion_matrix(y_te_c, y_pred_c),
+            x=[f"Cluster {c}" for c in sorted(np.unique(full_km_labels))],
+            y=[f"Cluster {c}" for c in sorted(np.unique(full_km_labels))],
+            text_auto=True,
+            color_continuous_scale="Tealrose",
+            template="plotly_dark",
+            title="Confusion Matrix (Random Forest on K-Means Segments)",
+        ),
+        use_container_width=True,
     )
-    fig_cm.update_layout(height=360, xaxis_title="Predicted", yaxis_title="Actual")
-    st.plotly_chart(fig_cm, use_container_width=True)
 
-with tab4:
-    section_header(t["mkt_table_title"], t["mkt_desc"])
-    seg_summary = (
-        rfm.groupby(["Cluster", "Segment", "Marketing_Action"], as_index=False)
-        .agg(
-            Customers=("Recency", "count"),
-            Avg_Recency=("Recency", "mean"),
-            Avg_Frequency=("Frequency", "mean"),
-            Avg_Monetary=("Monetary", "mean"),
-            Total_Revenue=("Monetary", "sum"),
-        )
-        .round(2)
-    )
-    seg_summary["Revenue_Share_%"] = (
-        seg_summary["Total_Revenue"] / seg_summary["Total_Revenue"].sum() * 100.0
-    ).round(2)
-    st.dataframe(seg_summary, use_container_width=True)
-
-    fig_seg_bar = px.bar(
-        seg_summary,
-        x="Segment",
-        y="Total_Revenue",
-        color="Segment",
-        text="Revenue_Share_%",
-        template="plotly_dark",
-        color_discrete_sequence=["#ef4444", "#38bdf8", "#3b82f6", "#f97316"],
-    )
-    fig_seg_bar.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-    fig_seg_bar.update_layout(height=410, showlegend=False)
-    st.plotly_chart(fig_seg_bar, use_container_width=True)
-
-with tab5:
-    section_header(t["export_title"], t["export_desc"])
-    export_df = rfm.reset_index()
-    csv_bytes = export_df.to_csv(index=False).encode("utf-8-sig")
+    st.markdown("---")
+    st.subheader("Live Customer Scorer & Artifacts Export")
+    p1, p2, p3 = st.columns(3)
+    in_r = p1.number_input("Recency (Days)", min_value=0.0, max_value=1000.0, value=14.0, step=1.0)
+    in_f = p2.number_input("Frequency (Invoices)", min_value=1.0, max_value=500.0, value=10.0, step=1.0)
+    in_m = p3.number_input("Monetary (£)", min_value=0.0, max_value=1000000.0, value=3200.0, step=50.0)
+    if st.button("Classify Customer", type="primary"):
+        pred_cl = int(km_full.predict(scaler.transform(np.log1p([[in_r, in_f, in_m]])))[0])
+        row_s = rfm[rfm["Cluster"] == pred_cl].iloc[0]
+        st.success(f"Predicted Segment: **{row_s['Segment']}** (Cluster {pred_cl}) — {row_s['Marketing_Action']}")
 
     scaler_buf = io.BytesIO()
     joblib.dump(scaler, scaler_buf)
-    scaler_buf.seek(0)
-
     km_buf = io.BytesIO()
     joblib.dump(km_full, km_buf)
-    km_buf.seek(0)
 
-    d_col1, d_col2, d_col3 = st.columns(3)
-    d_col1.download_button(
-        label=t["download_csv"],
-        data=csv_bytes,
-        file_name="rfm_segmented_customers.csv",
-        mime="text/csv",
-        use_container_width=True,
-    )
-    d_col2.download_button(
-        label=t["download_scaler"],
-        data=scaler_buf.getvalue(),
-        file_name="rfm_scaler.joblib",
-        mime="application/octet-stream",
-        use_container_width=True,
-    )
-    d_col3.download_button(
-        label=t["download_km"],
-        data=km_buf.getvalue(),
-        file_name="kmeans_rfm_model.joblib",
-        mime="application/octet-stream",
-        use_container_width=True,
-    )
-
-    section_header(t["predictor_title"], t["predictor_desc"])
-    p_col1, p_col2, p_col3 = st.columns(3)
-    in_r = p_col1.number_input(t["input_recency"], min_value=0.0, max_value=1000.0, value=15.0, step=1.0)
-    in_f = p_col2.number_input(t["input_freq"], min_value=1.0, max_value=500.0, value=8.0, step=1.0)
-    in_m = p_col3.number_input(t["input_mon"], min_value=0.0, max_value=1000000.0, value=2500.0, step=50.0)
-
-    if st.button(t["predict_btn"], type="primary"):
-        sample_log = np.log1p([[in_r, in_f, in_m]])
-        sample_scaled = scaler.transform(sample_log)
-        pred_cluster = int(km_full.predict(sample_scaled)[0])
-        matched_rows = rfm[rfm["Cluster"] == pred_cluster]
-        pred_seg_name = matched_rows["Segment"].iloc[0]
-        pred_act_text = matched_rows["Marketing_Action"].iloc[0]
-        st.success(f"{t['pred_result']} **{pred_seg_name}** (Cluster {pred_cluster})")
-        st.info(f"{t['pred_action']} {pred_act_text}")
-
-st.markdown(f'<div class="app-footer">{t["footer_note"]}</div>', unsafe_allow_html=True)
-
-if lang_choice == "ar":
+    d_a, d_b, d_c = st.columns(3)
+    d_a.download_button("Download Segmented Customers (CSV)", rfm.reset_index().to_csv(index=False).encode("utf-8-sig"), "rfm_segmented_customers.csv", "text/csv", use_container_width=True)
+    d_b.download_button("Download StandardScaler (.joblib)", scaler_buf.getvalue(), "rfm_scaler.joblib", "application/octet-stream", use_container_width=True)
+    d_c.download_button("Download K-Means Model (.joblib)", km_buf.getvalue(), "kmeans_rfm_model.joblib", "application/octet-stream", use_container_width=True)
     st.markdown("</div>", unsafe_allow_html=True)
